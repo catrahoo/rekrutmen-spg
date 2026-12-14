@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Penilaian SPG — Panitia</title>
+<link rel="icon" href="logo.png">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#111;--mut:#666;--line:#d8d8d4;--soft:#f2f2ef;--acc:#ffe600;--ok:#0b7a3b;--mid:#b26a00;--no:#c4161c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Hanken Grotesk',system-ui,sans-serif}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
+input,select,textarea{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--acc);border-color:#111}
+.btn{min-height:46px;padding:10px 16px;border:2px solid #111;border-radius:10px;background:#fff;font-weight:700;cursor:pointer}
+.btn.y{background:var(--acc)}.btn.k{background:#111;color:#fff}
+.btn:disabled{opacity:.5}
+header{background:#111;color:#fff;position:sticky;top:0;z-index:5}
+.bar{max-width:1100px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.bar h1{margin:0;font-size:20px;flex:1}
+.who{font-size:14px;color:#ccc}.who b{color:#fff}
+.who button{background:none;border:0;color:var(--acc);text-decoration:underline;cursor:pointer;font-size:14px;padding:4px}
+nav{display:flex;gap:4px;max-width:1100px;margin:0 auto;padding:0 12px;overflow-x:auto}
+nav button{background:none;border:0;color:#bbb;padding:12px 14px;font-weight:700;cursor:pointer;border-bottom:4px solid transparent;white-space:nowrap}
+nav button[aria-selected=true]{color:#fff;border-color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 70px}
+.login{max-width:380px;margin:9vh auto;padding:0 16px}
+.login h1{font-size:34px;line-height:1.05;margin:0 0 6px}
+.login label{display:block;font-weight:500;margin:16px 0 6px}
+.login .btn{width:100%;margin-top:20px}
+.err{color:var(--no);font-weight:500;margin-top:10px;min-height:1.5em}
+.pick{display:flex;gap:10px;align-items:center}
+.pick select{flex:1;font-weight:700}
+.empty{padding:50px 10px;text-align:center;color:var(--mut)}
+.cand{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;margin-top:20px}
+@media(max-width:800px){.cand{grid-template-columns:minmax(0,1fr)}}
+.photos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.photos figure{margin:0}
+.photo{border-radius:12px;overflow:hidden;background:var(--soft);aspect-ratio:9/16}
+.photo img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.photo.grid img{object-fit:contain}
+.cap{font-size:13px;color:var(--mut);margin:6px 0 0}
+.bio{margin:16px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:15px}
+.bio dt{color:var(--mut)}.bio dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+h2{font-size:24px;line-height:1.1;margin:0}
+h3{font-size:17px;margin:22px 0 8px}
+.sub{color:var(--mut);margin:4px 0 0}
+.asp{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+.asp b{display:block}.asp small{color:var(--mut);font-size:13px;display:block}
+.asp .bw{font-size:12px;font-weight:700;background:var(--soft);padding:1px 6px;border-radius:4px;margin-left:4px}
+.sc{display:flex;gap:6px}
+.sc button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
+.sc button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+@media(max-width:520px){.asp{grid-template-columns:minmax(0,1fr)}.sc{justify-content:space-between}}
+.total{position:sticky;bottom:0;background:#fff;border-top:3px solid #111;padding:14px 0 6px;margin-top:10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;align-items:center}
+.total .num{font-size:40px;font-weight:700;line-height:1}
+.total .num small{font-size:15px;color:var(--mut);font-weight:500}
+.total .full{grid-column:1/-1}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:13px;white-space:nowrap}
+.LULUS{background:#d9f2e3;color:var(--ok)}.CADANGAN{background:#fff0cc;color:var(--mid)}.TIDAK{background:#fde0e0;color:var(--no)}.BELUM{background:var(--soft);color:var(--mut)}
+.hasil{background:#111;color:#fff;border-radius:12px;padding:16px;margin-top:18px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.hasil .big{font-size:34px;font-weight:700;line-height:1}
+.hasil small{color:#bbb;display:block;font-size:13px}
+.others{display:grid;gap:8px}
+.oth{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.oth b{font-size:15px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:10px;font-weight:500;display:none;z-index:20;max-width:90vw}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td.n{font-variant-numeric:tabular-nums;font-weight:700}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.filters button{border:2px solid #111;background:#fff;border-radius:99px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:40px}
+.filters button[aria-pressed=true]{background:#111;color:#fff}
+.counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.counts div{background:var(--soft);border-radius:10px;padding:12px}
+.counts b{display:block;font-size:30px;line-height:1.1}
+.counts span{font-size:13px;color:var(--mut)}
+textarea.pg{min-height:180px;font-size:14px;margin-top:8px}
+.qr{text-align:center;padding:20px 0}
+#qrBox{display:inline-block;padding:18px;background:#fff;border:3px solid #111;border-radius:14px}
+.url{font-size:13px;color:var(--mut);overflow-wrap:anywhere;margin-top:12px}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+.zoom img{max-width:100%;max-height:100%;border-radius:8px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px;font-weight:400}.counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+
+<div class="login" id="login">
+  <h1>Penilaian SPG</h1>
+  <p class="sub">Khusus panitia. Masukkan PIN dan nama Anda.</p>
+  <label for="pin">PIN panitia</label>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+  <label for="namaPanitia">Nama panitia</label>
+  <input id="namaPanitia" autocomplete="name" placeholder="Contoh: FUAD (AMS)">
+  <button class="btn y" id="masuk">Masuk</button>
+  <div class="err" id="loginErr" role="alert"></div>
+</div>
+
+<div id="app" hidden>
+<header>
+  <div class="bar">
+    <h1>Penilaian SPG</h1>
+    <div class="who">Panitia: <b id="who"></b> <button id="ganti">ganti</button></div>
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-t="nilai" aria-selected="true">Nilai kandidat</button>
+    <button role="tab" data-t="rekap" aria-selected="false">Rekap &amp; hasil</button>
+    <button role="tab" data-t="qr" aria-selected="false">QR pendaftaran</button>
+  </nav>
+</header>
+
+<main>
+  <section id="t-nilai">
+    <div class="pick">
+      <select id="pilih" aria-label="Pilih kandidat"><option value="">Memuat kandidat…</option></select>
+      <button class="btn" id="muat" title="Muat ulang daftar">Muat ulang</button>
+    </div>
+    <div id="detail"><div class="empty">Pilih nama kandidat dari daftar di atas untuk mulai menilai.</div></div>
+  </section>
+
+  <section id="t-rekap" hidden>
+    <h2>Rekap hasil interview</h2>
+    <p class="sub">Hasil akhir mengikuti suara terbanyak panitia. Jika suara seri, mengikuti rata-rata nilai (≥ <span class="bL"></span> lulus, ≥ <span class="bC"></span> cadangan).</p>
+    <div class="counts" id="counts"></div>
+    <div class="filters" id="filters"></div>
+    <table class="stack"><thead><tr><th>#</th><th>ID</th><th>Nama</th><th>Posisi / penempatan</th><th>Penilai</th><th>Rata-rata</th><th>Hasil</th></tr></thead><tbody id="rekapBody"></tbody></table>
+    <h3>Teks pengumuman internal</h3>
+    <textarea class="pg" id="pengumuman" readonly></textarea>
+    <button class="btn" id="salin" style="margin-top:8px">Salin teks</button>
+  </section>
+
+  <section id="t-qr" hidden>
+    <div class="qr">
+      <h2>Scan untuk daftar SPG</h2>
+      <p class="sub">Tampilkan layar ini atau cetak untuk calon SPG.</p>
+      <div id="qrBox" style="margin-top:18px"></div>
+      <div class="url" id="url"></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="zoom" id="zoom"><img alt="Foto diperbesar"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+let ASPEK = [], BATAS = { lulus: 3.41, cadangan: 2.61 }, cfgP = null;
+const URL_DAFTAR = new URL('./', location.href).href;
+const API_URL = 'https://script.google.com/macros/s/AKfycbxXnYrpJifqUxfpnlo5G34OSKA-TybbiHOZcVuRNAtXy00R-PvH4zoi464rFvy7oUC5jg/exec';
+async function api(action, ...args) {
+  const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, args }) });
+  if (!r.ok) throw new Error('Server sibuk (' + r.status + ').');
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error);
+  return j.data;
+}
+const STATUS = ['LULUS', 'CADANGAN', 'TIDAK LOLOS'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cls = s => s ? String(s).split(' ')[0] : 'BELUM';
+const fmt = v => v == null || v === '' ? '–' : Number(v).toFixed(2).replace('.', ',');
+const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+let PIN = ss.get('spg_pin') || '', PANITIA = ls.get('spg_panitia') || '';
+let list = [], cur = null, skor = {}, rekManual = false, rekap = [], filter = 'Semua', toastT = null;
+
+function muatConfig() {
+  if (!cfgP) cfgP = api('config').then(c => {
+    ASPEK = c.aspek; BATAS = c.batas;
+    document.querySelectorAll('.bL').forEach(e => e.textContent = fmt(BATAS.lulus));
+    document.querySelectorAll('.bC').forEach(e => e.textContent = fmt(BATAS.cadangan));
+  }).catch(e => { cfgP = null; throw e; });
+  return cfgP;
+}
+muatConfig().catch(() => {});
+
+function call(fn, ...args) { return api(fn, ...args); }
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', 2600); }
+function statusNilai(v) { return v >= BATAS.lulus ? 'LULUS' : v >= BATAS.cadangan ? 'CADANGAN' : 'TIDAK LOLOS'; }
+
+/* ---------- login ---------- */
+$('namaPanitia').value = PANITIA;
+async function masuk() {
+  const pin = $('pin').value.trim(), nama = $('namaPanitia').value.trim();
+  if (!nama) { $('loginErr').textContent = 'Isi nama panitia.'; return; }
+  $('masuk').disabled = true; $('loginErr').textContent = '';
+  try {
+    await muatConfig();
+    await call('cekLogin', pin);
+    PIN = pin; PANITIA = nama; ss.set('spg_pin', pin); ls.set('spg_panitia', nama);
+    buka();
+  } catch (e) { $('loginErr').textContent = e.message; }
+  $('masuk').disabled = false;
+}
+$('masuk').addEventListener('click', masuk);
+$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') masuk(); });
+$('namaPanitia').addEventListener('keydown', e => { if (e.key === 'Enter') masuk(); });
+$('ganti').addEventListener('click', () => { $('app').hidden = true; $('login').hidden = false; $('pin').value = PIN; $('namaPanitia').focus(); });
+
+function buka() {
+  $('login').hidden = true; $('app').hidden = false; $('who').textContent = PANITIA;
+  muatList();
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+  ['nilai', 'rekap', 'qr'].forEach(t => $('t-' + t).hidden = t !== b.dataset.t);
+  if (b.dataset.t === 'rekap') muatRekap();
+  if (b.dataset.t === 'qr') gambarQr();
+  if (b.dataset.t === 'nilai') muatList();
+}));
+
+/* ---------- daftar kandidat ---------- */
+async function muatList() {
+  try {
+    list = await call('listKandidat', PIN);
+    const sel = $('pilih'), keep = cur ? cur.id : sel.value;
+    sel.innerHTML = '<option value="">' + (list.length ? '— Pilih kandidat (' + list.length + ') —' : 'Belum ada pendaftar') + '</option>' +
+      list.map(k => {
+        const sudah = k.panitia.some(p => String(p).toLowerCase() === PANITIA.toLowerCase());
+        const info = k.n ? ' · ' + k.n + ' penilai · ' + fmt(k.rata) : ' · belum dinilai';
+        return '<option value="' + esc(k.id) + '">' + (sudah ? '✓ ' : '') + esc(k.id + ' — ' + k.nama + info) + '</option>';
+      }).join('');
+    if (keep && list.some(k => k.id === keep)) sel.value = keep;
+  } catch (e) { cekErr(e); }
+}
+$('muat').addEventListener('click', muatList);
+$('pilih').addEventListener('change', e => {
+  if (e.target.value) muatDetail(e.target.value);
+  else { $('detail').innerHTML = '<div class="empty">Pilih nama kandidat dari daftar di atas.</div>'; cur = null; }
+});
+
+function cekErr(e) {
+  if (/PIN/.test(e.message)) { $('app').hidden = true; $('login').hidden = false; $('loginErr').textContent = e.message; }
+  else toast('Gagal: ' + e.message);
+}
+
+async function muatDetail(id) {
+  $('detail').innerHTML = '<div class="empty">Memuat data dan foto…</div>';
+  try { tampil(await call('getKandidat', PIN, id)); } catch (e) { cekErr(e); }
+}
+
+function tampil(k) {
+  cur = k;
+  const saya = k.nilai.find(n => String(n.panitia).toLowerCase() === PANITIA.toLowerCase());
+  skor = saya ? Object.assign({}, saya.skor) : {};
+  rekManual = !!saya;
+  const bio = [['Usia', k.usia ? k.usia + ' th (' + k.tglLahir + ')' : k.tglLahir], ['Tinggi / berat', (k.tinggi || '–') + ' cm / ' + (k.berat || '–') + ' kg'],
+    ['Pendidikan', k.pendidikan], ['No HP/WA', k.hp], ['Domisili', k.alamat], ['Pengalaman', k.pengalaman || 'Belum ada'],
+    ['Posisi', k.posisi], ['Penempatan', k.penempatan], ['Daftar', k.waktu]];
+  const lain = k.nilai.filter(n => n !== saya);
+
+  $('detail').innerHTML =
+    '<div class="cand"><div>' +
+      '<div class="photos"><figure><div class="photo">' + (k.fotoAsli ? '<img src="' + esc(k.fotoAsli) + '" alt="Foto asli" data-z>' : '') + '</div>' +
+      '<figcaption class="cap">Foto asli · dari kamera</figcaption></figure>' +
+      '<figure><div class="photo grid">' + (k.fotoGrid[0] ? '<img src="' + esc(k.fotoGrid[0]) + '" alt="Foto grid" data-z>' : '') + '</div>' +
+      '<figcaption class="cap">Foto grid · ketuk untuk perbesar</figcaption></figure></div>' +
+      '<dl class="bio">' + bio.map(b => '<dt>' + esc(b[0]) + '</dt><dd>' + esc(b[1] || '–') + '</dd>').join('') + '</dl>' +
+    '</div><div>' +
+      '<h2>' + esc(k.nama) + '</h2><p class="sub">' + esc(k.id) + (saya ? ' · Anda sudah menilai, simpan lagi untuk mengubah' : '') + '</p>' +
+      '<div id="hasilBox"></div>' +
+      (lain.length ? '<h3>Penilaian panitia lain</h3><div class="others">' + lain.map(n =>
+        '<div class="oth"><b>' + esc(n.panitia) + '</b><span>' + fmt(n.akhir) + '</span><span class="badge ' + cls(n.rek) + '">' + esc(n.rek) + '</span>' +
+        (n.catatan ? '<span style="flex-basis:100%;color:#555">' + esc(n.catatan) + '</span>' : '') + '</div>').join('') + '</div>' : '') +
+      '<h3>Penilaian Anda (1 = sangat kurang, 5 = sangat baik)</h3>' +
+      ASPEK.map(a => '<div class="asp"><div><b>' + esc(a.n) + '<span class="bw">' + a.b + '%</span></b><small>' + esc(a.d) + '</small></div>' +
+        '<div class="sc" data-k="' + a.k + '">' + [1, 2, 3, 4, 5].map(v => '<button type="button" data-v="' + v + '" aria-pressed="' + (skor[a.k] === v) + '" aria-label="' + esc(a.n) + ' nilai ' + v + '">' + v + '</button>').join('') + '</div></div>').join('') +
+      '<label for="catatan" style="display:block;font-weight:500;margin:14px 0 6px">Catatan (kelebihan / kekurangan)</label>' +
+      '<textarea id="catatan" rows="2"></textarea>' +
+      '<div class="total"><div><div class="num" id="tot">–</div><small style="color:#666;font-size:13px">Nilai akhir Anda</small></div>' +
+        '<div><select id="rek" aria-label="Rekomendasi">' + STATUS.map(s => '<option>' + s + '</option>').join('') + '</select></div>' +
+        '<button class="btn y full" id="simpan">Simpan penilaian</button></div>' +
+    '</div></div>';
+
+  $('catatan').value = saya ? saya.catatan || '' : '';
+  if (saya) $('rek').value = saya.rek;
+  $('rek').addEventListener('change', () => { rekManual = true; });
+  document.querySelectorAll('.sc').forEach(g => g.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    skor[g.dataset.k] = Number(b.dataset.v);
+    g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    hitung();
+  }));
+  $('simpan').addEventListener('click', simpan);
+  hitung(); gambarHasil(k.hasil);
+}
+
+function hitung() {
+  const lengkap = ASPEK.every(a => skor[a.k]);
+  const isi = ASPEK.filter(a => skor[a.k]).length;
+  const v = ASPEK.reduce((t, a) => t + (skor[a.k] || 0) * a.b, 0) / 100;
+  $('tot').innerHTML = lengkap ? esc(fmt(v)) + ' <small>/ 5</small>' : '<small>' + isi + ' dari ' + ASPEK.length + ' aspek</small>';
+  if (lengkap && !rekManual) $('rek').value = statusNilai(v);
+}
+
+function gambarHasil(h) {
+  const box = $('hasilBox'); if (!box) return;
+  box.innerHTML = h ? '<div class="hasil"><div><small>Rata-rata ' + h.n + ' panitia</small><div class="big">' + fmt(h.rata) + '</div></div>' +
+    '<div><small>Hasil sementara</small><span class="badge ' + cls(h.status) + '" style="font-size:16px">' + esc(h.status) + '</span></div>' +
+    '<div><small>Suara</small>' + STATUS.map(s => esc(s) + ' ' + h.suara[s]).join(' · ') + '</div></div>' : '';
+}
+
+async function simpan() {
+  const kurang = ASPEK.filter(a => !skor[a.k]);
+  if (kurang.length) { toast('Nilai belum lengkap: ' + kurang.map(a => a.n).join(', ')); return; }
+  const btn = $('simpan'); btn.disabled = true; btn.textContent = 'Menyimpan…';
+  try {
+    const k = await call('simpanNilai', PIN, { id: cur.id, panitia: PANITIA, skor: skor, rek: $('rek').value, catatan: $('catatan').value });
+    tampil(k); toast('Penilaian ' + k.nama + ' tersimpan'); muatList();
+  } catch (e) { cekErr(e); btn.disabled = false; btn.textContent = 'Simpan penilaian'; }
+}
+
+/* ---------- rekap ---------- */
+async function muatRekap() {
+  $('rekapBody').innerHTML = '<tr><td colspan="7">Memuat…</td></tr>';
+  try { rekap = await call('getRekap', PIN); gambarRekap(); } catch (e) { cekErr(e); }
+}
+function gambarRekap() {
+  const jml = s => rekap.filter(r => r.status === s).length;
+  $('counts').innerHTML = [['LULUS', 'Lulus'], ['CADANGAN', 'Cadangan'], ['TIDAK LOLOS', 'Tidak lolos'], ['BELUM DINILAI', 'Belum dinilai']]
+    .map(c => '<div><b>' + jml(c[0]) + '</b><span>' + c[1] + '</span></div>').join('');
+  const opsi = ['Semua', 'LULUS', 'CADANGAN', 'TIDAK LOLOS', 'BELUM DINILAI'];
+  $('filters').innerHTML = opsi.map(o => '<button type="button" aria-pressed="' + (o === filter) + '" data-f="' + o + '">' + esc(o === 'Semua' ? 'Semua' : o.charAt(0) + o.slice(1).toLowerCase()) + '</button>').join('');
+  const rows = rekap.filter(r => filter === 'Semua' || r.status === filter);
+  $('rekapBody').innerHTML = rows.length ? rows.map((r, i) => '<tr><td data-l="#">' + (i + 1) + '</td><td data-l="ID">' + esc(r.id) + '</td><td data-l="Nama"><b>' + esc(r.nama) + '</b></td><td data-l="Posisi">' + esc([r.posisi, r.penempatan].filter(Boolean).join(' · ') || '–') + '</td>' +
+    '<td data-l="Penilai">' + r.n + (r.panitia ? ' <small style="color:#666">(' + esc(r.panitia) + ')</small>' : '') + '</td><td data-l="Rata-rata" class="n">' + fmt(r.rata) + '</td><td data-l="Hasil"><span class="badge ' + cls(r.status) + '">' + esc(r.status) + '</span></td></tr>').join('')
+    : '<tr><td colspan="7" style="color:#666">Tidak ada data.</td></tr>';
+  const blok = s => { const x = rekap.filter(r => r.status === s); return s + ' (' + x.length + ')\n' + (x.length ? x.map((r, i) => (i + 1) + '. ' + r.nama + ' — ' + r.id).join('\n') : '-'); };
+  $('pengumuman').value = 'HASIL INTERVIEW SPG (INTERNAL)\n' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + '\n\n' +
+    STATUS.map(blok).join('\n\n') + (jml('BELUM DINILAI') ? '\n\nBelum dinilai: ' + jml('BELUM DINILAI') + ' orang' : '');
+}
+$('filters').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { filter = b.dataset.f; gambarRekap(); } });
+$('salin').addEventListener('click', async () => {
+  const t = $('pengumuman');
+  try { await navigator.clipboard.writeText(t.value); toast('Teks disalin'); }
+  catch (e) { t.focus(); t.select(); toast('Tekan Ctrl+C / salin manual'); }
+});
+
+/* ---------- QR ---------- */
+function gambarQr() {
+  $('url').textContent = URL_DAFTAR;
+  const box = $('qrBox'); box.innerHTML = '';
+  if (window.QRCode) new QRCode(box, { text: URL_DAFTAR, width: 260, height: 260, correctLevel: QRCode.CorrectLevel.M });
+  else box.textContent = 'QR tidak dapat dimuat. Gunakan tautan di bawah.';
+}
+
+/* ---------- zoom foto ---------- */
+$('detail').addEventListener('click', e => { if (e.target.matches('img[data-z]')) { const z = $('zoom'); z.querySelector('img').src = e.target.src; z.style.display = 'flex'; } });
+$('zoom').addEventListener('click', () => { $('zoom').style.display = 'none'; });
+
+if (PIN && PANITIA) muatConfig().then(() => call('cekLogin', PIN)).then(buka).catch(() => {});
+}
+</script>
+</body>
+</html>
