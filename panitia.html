@@ -170,7 +170,7 @@ const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { retu
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 
 // Daftar akun panitia (tambah/ubah nama di sini)
-const DAFTAR_PANITIA = ['Fuad', 'Wahyu', 'Elita', 'Nurman'];
+const DAFTAR_PANITIA = ['Fuad', 'Wahyu', 'Elita', 'Nurman', 'Tesa', 'Wisnu'];
 let PIN = ss.get('spg_pin') || '', PANITIA = ls.get('spg_panitia') || '';
 if (DAFTAR_PANITIA.indexOf(PANITIA) < 0) PANITIA = '';
 let list = [], cur = null, skor = {}, rekManual = false, rekap = [], filter = 'Semua', toastT = null;
