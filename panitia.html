@@ -92,11 +92,11 @@ textarea.pg{min-height:180px;font-size:14px;margin-top:8px}
 
 <div class="login" id="login">
   <h1>Penilaian SPG</h1>
-  <p class="sub">Khusus panitia. Masukkan PIN dan nama Anda.</p>
+  <p class="sub">Khusus panitia. Pilih nama Anda lalu masukkan PIN.</p>
+  <label for="namaPanitia">Nama panitia</label>
+  <select id="namaPanitia"><option value="">Pilih nama</option></select>
   <label for="pin">PIN panitia</label>
   <input id="pin" type="password" inputmode="numeric" autocomplete="off">
-  <label for="namaPanitia">Nama panitia</label>
-  <input id="namaPanitia" autocomplete="name" placeholder="Contoh: FUAD (AMS)">
   <button class="btn y" id="masuk">Masuk</button>
   <div class="err" id="loginErr" role="alert"></div>
 </div>
@@ -169,7 +169,10 @@ const fmt = v => v == null || v === '' ? '–' : Number(v).toFixed(2).replace('.
 const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} } };
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 
+// Daftar akun panitia (tambah/ubah nama di sini)
+const DAFTAR_PANITIA = ['Fuad', 'Wahyu', 'Elita', 'Nurman'];
 let PIN = ss.get('spg_pin') || '', PANITIA = ls.get('spg_panitia') || '';
+if (DAFTAR_PANITIA.indexOf(PANITIA) < 0) PANITIA = '';
 let list = [], cur = null, skor = {}, rekManual = false, rekap = [], filter = 'Semua', toastT = null;
 
 function muatConfig() {
@@ -187,10 +190,11 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.style.display 
 function statusNilai(v) { return v >= BATAS.lulus ? 'LULUS' : v >= BATAS.cadangan ? 'CADANGAN' : 'TIDAK LOLOS'; }
 
 /* ---------- login ---------- */
+DAFTAR_PANITIA.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; $('namaPanitia').append(o); });
 $('namaPanitia').value = PANITIA;
 async function masuk() {
-  const pin = $('pin').value.trim(), nama = $('namaPanitia').value.trim();
-  if (!nama) { $('loginErr').textContent = 'Isi nama panitia.'; return; }
+  const pin = $('pin').value.trim(), nama = $('namaPanitia').value;
+  if (!nama) { $('loginErr').textContent = 'Pilih nama panitia.'; return; }
   $('masuk').disabled = true; $('loginErr').textContent = '';
   try {
     await muatConfig();
@@ -202,7 +206,7 @@ async function masuk() {
 }
 $('masuk').addEventListener('click', masuk);
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') masuk(); });
-$('namaPanitia').addEventListener('keydown', e => { if (e.key === 'Enter') masuk(); });
+$('namaPanitia').addEventListener('change', () => $('pin').focus());
 $('ganti').addEventListener('click', () => { $('app').hidden = true; $('login').hidden = false; $('pin').value = PIN; $('namaPanitia').focus(); });
 
 function buka() {
