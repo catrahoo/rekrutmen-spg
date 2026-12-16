@@ -51,10 +51,19 @@ h3{font-size:17px;margin:22px 0 8px}
 .asp{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
 .asp b{display:block}.asp small{color:var(--mut);font-size:13px;display:block}
 .asp .bw{font-size:12px;font-weight:700;background:var(--soft);padding:1px 6px;border-radius:4px;margin-left:4px}
+.asp .no{font-weight:700;color:var(--mut);margin-right:6px}
+.asp .au{font-size:12px;color:var(--ok);font-weight:700}
+.grp{margin:20px 0 0;padding:8px 12px;background:#111;color:#fff;border-radius:8px;font-size:14px;font-weight:700;letter-spacing:.02em;display:flex;justify-content:space-between}
 .sc{display:flex;gap:6px}
-.sc button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
-.sc button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
-@media(max-width:520px){.asp{grid-template-columns:minmax(0,1fr)}.sc{justify-content:space-between}}
+.sc button{min-width:72px;height:44px;padding:0 12px;border-radius:99px;border:2px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
+.sc button[data-v="1"][aria-pressed=true]{background:var(--ok);color:#fff;border-color:var(--ok)}
+.sc button[data-v="0"][aria-pressed=true]{background:var(--no);color:#fff;border-color:var(--no)}
+.brands{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.brands label{display:flex;gap:6px;align-items:center;border:2px solid var(--line);border-radius:99px;padding:6px 12px;cursor:pointer;font-weight:500}
+.brands input{width:18px;height:18px;accent-color:#111}
+.syarat{font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
+.syarat .ok{color:var(--ok);font-weight:700}.syarat .x{color:var(--no);font-weight:700}
+@media(max-width:520px){.asp{grid-template-columns:minmax(0,1fr)}.sc button{flex:1}}
 .total{position:sticky;bottom:0;background:#fff;border-top:3px solid #111;padding:14px 0 6px;margin-top:10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;align-items:center}
 .total .num{font-size:40px;font-weight:700;line-height:1}
 .total .num small{font-size:15px;color:var(--mut);font-weight:500}
@@ -125,10 +134,10 @@ textarea.pg{min-height:180px;font-size:14px;margin-top:8px}
 
   <section id="t-rekap" hidden>
     <h2>Rekap hasil interview</h2>
-    <p class="sub">Hasil akhir mengikuti suara terbanyak panitia. Jika suara seri, mengikuti rata-rata nilai (≥ <span class="bL"></span> lulus, ≥ <span class="bC"></span> cadangan).</p>
+    <p class="sub">Hasil akhir mengikuti suara terbanyak panitia. Jika suara seri: lulus bila rata-rata skor ≥ <span class="bL"></span>, poin ≥ <span class="bP"></span> dari 20, dan tinggi ≥ <span class="bT"></span> cm; cadangan bila skor ≥ <span class="bC"></span>.</p>
     <div class="counts" id="counts"></div>
     <div class="filters" id="filters"></div>
-    <table class="stack"><thead><tr><th>#</th><th>ID</th><th>Nama</th><th>Posisi / penempatan</th><th>Penilai</th><th>Rata-rata</th><th>Hasil</th></tr></thead><tbody id="rekapBody"></tbody></table>
+    <table class="stack"><thead><tr><th>#</th><th>ID</th><th>Nama</th><th>Tinggi</th><th>Penilai</th><th>Skor rata-rata</th><th>Hasil</th></tr></thead><tbody id="rekapBody"></tbody></table>
     <h3>Teks pengumuman internal</h3>
     <textarea class="pg" id="pengumuman" readonly></textarea>
     <button class="btn" id="salin" style="margin-top:8px">Salin teks</button>
@@ -151,7 +160,7 @@ textarea.pg{min-height:180px;font-size:14px;margin-top:8px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 {
-let ASPEK = [], BATAS = { lulus: 3.41, cadangan: 2.61 }, cfgP = null;
+let ASPEK = [], BRAND = [], BATAS = { lulus: 75, cadangan: 60, poin: 15, tinggi: 160 }, cfgP = null;
 const URL_DAFTAR = new URL('./', location.href).href;
 const API_URL = 'https://script.google.com/macros/s/AKfycbxXnYrpJifqUxfpnlo5G34OSKA-TybbiHOZcVuRNAtXy00R-PvH4zoi464rFvy7oUC5jg/exec';
 async function api(action, ...args) {
@@ -165,7 +174,7 @@ const STATUS = ['LULUS', 'CADANGAN', 'TIDAK LOLOS'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cls = s => s ? String(s).split(' ')[0] : 'BELUM';
-const fmt = v => v == null || v === '' ? '–' : Number(v).toFixed(2).replace('.', ',');
+const fmt = v => v == null || v === '' ? '–' : (Math.round(Number(v) * 10) / 10).toString().replace('.', ',') + '%';
 const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} } };
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 
@@ -173,13 +182,15 @@ const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 const DAFTAR_PANITIA = ['Fuad', 'Wahyu', 'Elita', 'Nurman', 'Tesa', 'Wisnu'];
 let PIN = ss.get('spg_pin') || '', PANITIA = ls.get('spg_panitia') || '';
 if (DAFTAR_PANITIA.indexOf(PANITIA) < 0) PANITIA = '';
-let list = [], cur = null, skor = {}, rekManual = false, rekap = [], filter = 'Semua', toastT = null;
+let list = [], cur = null, skor = {}, otomatis = {}, rokok = 'TIDAK', brand = [], rekManual = false, rekap = [], filter = 'Semua', toastT = null;
 
 function muatConfig() {
   if (!cfgP) cfgP = api('config').then(c => {
-    ASPEK = c.aspek; BATAS = c.batas;
+    ASPEK = c.aspek; BATAS = c.batas; BRAND = c.brand || [];
     document.querySelectorAll('.bL').forEach(e => e.textContent = fmt(BATAS.lulus));
     document.querySelectorAll('.bC').forEach(e => e.textContent = fmt(BATAS.cadangan));
+    document.querySelectorAll('.bP').forEach(e => e.textContent = BATAS.poin);
+    document.querySelectorAll('.bT').forEach(e => e.textContent = BATAS.tinggi);
   }).catch(e => { cfgP = null; throw e; });
   return cfgP;
 }
@@ -187,7 +198,19 @@ muatConfig().catch(() => {});
 
 function call(fn, ...args) { return api(fn, ...args); }
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', 2600); }
-function statusNilai(v) { return v >= BATAS.lulus ? 'LULUS' : v >= BATAS.cadangan ? 'CADANGAN' : 'TIDAK LOLOS'; }
+function tinggiOk(t) { t = Number(t); return !t || t >= BATAS.tinggi; }
+function statusNilai(v, poin, tinggi) {
+  if (v >= BATAS.lulus && poin >= BATAS.poin && tinggiOk(tinggi)) return 'LULUS';
+  return v >= BATAS.cadangan ? 'CADANGAN' : 'TIDAK LOLOS';
+}
+// Isi otomatis parameter dari biodata (null = tidak bisa ditentukan)
+function nilaiOtomatis(a, k) {
+  const t = Number(k.tinggi), b = Number(k.berat), u = Number(k.usia);
+  if (a.auto === 'usia') return u ? (u >= 18 && u <= 25 ? 1 : 0) : null;
+  if (a.auto === 'tinggi') return t ? (t >= 165 ? 1 : 0) : null;
+  if (a.auto === 'berat') return t && b ? (Math.abs(b - (t - 112)) <= 4 ? 1 : 0) : null;
+  return null;
+}
 
 /* ---------- login ---------- */
 DAFTAR_PANITIA.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; $('namaPanitia').append(o); });
@@ -257,11 +280,28 @@ function tampil(k) {
   cur = k;
   const saya = k.nilai.find(n => String(n.panitia).toLowerCase() === PANITIA.toLowerCase());
   skor = saya ? Object.assign({}, saya.skor) : {};
+  otomatis = {};
+  if (!saya) ASPEK.forEach(a => { const v = nilaiOtomatis(a, k); if (v != null) { skor[a.k] = v; otomatis[a.k] = true; } });
+  rokok = saya && saya.rokok === 'YA' ? 'YA' : 'TIDAK';
+  brand = saya && saya.brand ? String(saya.brand).split(',').filter(Boolean) : [];
   rekManual = !!saya;
   const bio = [['Usia', k.usia ? k.usia + ' th (' + k.tglLahir + ')' : k.tglLahir], ['Tinggi / berat', (k.tinggi || '–') + ' cm / ' + (k.berat || '–') + ' kg'],
     ['Pendidikan', k.pendidikan], ['No HP/WA', k.hp], ['Domisili', k.alamat], ['Pengalaman', k.pengalaman || 'Belum ada'],
     ['Posisi', k.posisi], ['Penempatan', k.penempatan], ['Daftar', k.waktu]];
   const lain = k.nilai.filter(n => n !== saya);
+  let grupLalu = '';
+  const baris = ASPEK.map((a, i) => {
+    let h = '';
+    if (a.g !== grupLalu) {
+      grupLalu = a.g;
+      const bobot = ASPEK.filter(x => x.g === a.g).reduce((s, x) => s + x.b, 0);
+      h += '<div class="grp"><span>' + esc(String(a.g).toUpperCase()) + '</span><span>' + bobot + '%</span></div>';
+    }
+    return h + '<div class="asp"><div><b><span class="no">' + (i + 1) + '.</span>' + esc(a.n) + '<span class="bw">' + a.b + '%</span></b>' +
+      (a.d ? '<small>' + esc(a.d) + '</small>' : '') +
+      (otomatis[a.k] ? '<span class="au">Terisi otomatis dari biodata, cek lagi</span>' : '') + '</div>' +
+      '<div class="sc" data-k="' + a.k + '">' + [[1, 'Ya'], [0, 'Tidak']].map(o => '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (skor[a.k] === o[0]) + '" aria-label="' + esc(a.n) + ': ' + o[1] + '">' + o[1] + '</button>').join('') + '</div></div>';
+  }).join('');
 
   $('detail').innerHTML =
     '<div class="cand"><div>' +
@@ -274,37 +314,51 @@ function tampil(k) {
       '<h2>' + esc(k.nama) + '</h2><p class="sub">' + esc(k.id) + (saya ? ' · Anda sudah menilai, simpan lagi untuk mengubah' : '') + '</p>' +
       '<div id="hasilBox"></div>' +
       (lain.length ? '<h3>Penilaian panitia lain</h3><div class="others">' + lain.map(n =>
-        '<div class="oth"><b>' + esc(n.panitia) + '</b><span>' + fmt(n.akhir) + '</span><span class="badge ' + cls(n.rek) + '">' + esc(n.rek) + '</span>' +
+        '<div class="oth"><b>' + esc(n.panitia) + '</b><span>' + fmt(n.akhir) + ' · ' + esc(n.poin) + ' poin</span><span class="badge ' + cls(n.rek) + '">' + esc(n.rek) + '</span>' +
+        (n.rokok === 'YA' ? '<span>Rokok: ' + esc(n.brand || 'ya') + '</span>' : '') +
         (n.catatan ? '<span style="flex-basis:100%;color:#555">' + esc(n.catatan) + '</span>' : '') + '</div>').join('') + '</div>' : '') +
-      '<h3>Penilaian Anda (1 = sangat kurang, 5 = sangat baik)</h3>' +
-      ASPEK.map(a => '<div class="asp"><div><b>' + esc(a.n) + '<span class="bw">' + a.b + '%</span></b><small>' + esc(a.d) + '</small></div>' +
-        '<div class="sc" data-k="' + a.k + '">' + [1, 2, 3, 4, 5].map(v => '<button type="button" data-v="' + v + '" aria-pressed="' + (skor[a.k] === v) + '" aria-label="' + esc(a.n) + ' nilai ' + v + '">' + v + '</button>').join('') + '</div></div>').join('') +
-      '<label for="catatan" style="display:block;font-weight:500;margin:14px 0 6px">Catatan (kelebihan / kekurangan)</label>' +
+      '<h3>Form screening Anda</h3><p class="sub" style="margin-top:-4px">Ya = memenuhi kriteria (dapat bobot penuh), Tidak = 0.</p>' +
+      baris +
+      '<div class="grp"><span>PENGALAMAN DI BIDANG ROKOK</span></div>' +
+      '<div class="asp"><div><b>Pernah jadi SPG/FP rokok?</b></div><div class="sc" id="rokok">' +
+        [['YA', 'Ya', 1], ['TIDAK', 'Tidak', 0]].map(o => '<button type="button" data-v="' + o[2] + '" data-r="' + o[0] + '" aria-pressed="' + (rokok === o[0]) + '">' + o[1] + '</button>').join('') + '</div></div>' +
+      '<div class="brands" id="brands"' + (rokok === 'YA' ? '' : ' hidden') + '>' + BRAND.map(b => '<label><input type="checkbox" value="' + esc(b.k) + '"' + (brand.indexOf(b.k) >= 0 ? ' checked' : '') + '>' + esc(b.n) + ' (' + esc(b.k) + ')</label>').join('') + '</div>' +
+      '<label for="catatan" style="display:block;font-weight:500;margin:16px 0 6px">Catatan (mis. tato bisa ditutup, status, dll.)</label>' +
       '<textarea id="catatan" rows="2"></textarea>' +
-      '<div class="total"><div><div class="num" id="tot">–</div><small style="color:#666;font-size:13px">Nilai akhir Anda</small></div>' +
-        '<div><select id="rek" aria-label="Rekomendasi">' + STATUS.map(s => '<option>' + s + '</option>').join('') + '</select></div>' +
+      '<div class="total"><div><div class="num" id="tot">–</div><small style="color:#666;font-size:13px">Total skor Anda</small></div>' +
+        '<div><select id="rek" aria-label="Rekomendasi">' + STATUS.map(s => '<option>' + s + '</option>').join('') + '</select><div class="syarat" id="syarat"></div></div>' +
         '<button class="btn y full" id="simpan">Simpan penilaian</button></div>' +
     '</div></div>';
 
   $('catatan').value = saya ? saya.catatan || '' : '';
   if (saya) $('rek').value = saya.rek;
   $('rek').addEventListener('change', () => { rekManual = true; });
-  document.querySelectorAll('.sc').forEach(g => g.addEventListener('click', e => {
+  document.querySelectorAll('.sc[data-k]').forEach(g => g.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     skor[g.dataset.k] = Number(b.dataset.v);
     g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     hitung();
   }));
+  $('rokok').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    rokok = b.dataset.r;
+    $('rokok').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    $('brands').hidden = rokok !== 'YA';
+  });
   $('simpan').addEventListener('click', simpan);
   hitung(); gambarHasil(k.hasil);
 }
 
 function hitung() {
-  const lengkap = ASPEK.every(a => skor[a.k]);
-  const isi = ASPEK.filter(a => skor[a.k]).length;
-  const v = ASPEK.reduce((t, a) => t + (skor[a.k] || 0) * a.b, 0) / 100;
-  $('tot').innerHTML = lengkap ? esc(fmt(v)) + ' <small>/ 5</small>' : '<small>' + isi + ' dari ' + ASPEK.length + ' aspek</small>';
-  if (lengkap && !rekManual) $('rek').value = statusNilai(v);
+  const isi = ASPEK.filter(a => skor[a.k] === 0 || skor[a.k] === 1).length;
+  const lengkap = isi === ASPEK.length;
+  const v = ASPEK.reduce((t, a) => t + (skor[a.k] === 1 ? a.b : 0), 0);
+  const poin = ASPEK.filter(a => skor[a.k] === 1).length;
+  $('tot').innerHTML = lengkap ? esc(fmt(v)) + ' <small>' + poin + '/' + ASPEK.length + ' poin</small>' : '<small>' + isi + ' dari ' + ASPEK.length + ' parameter</small>';
+  const t = cur && cur.tinggi;
+  const s = [[v >= BATAS.lulus, 'Skor ≥ ' + fmt(BATAS.lulus)], [poin >= BATAS.poin, 'Poin ≥ ' + BATAS.poin], [tinggiOk(t), 'Tinggi ≥ ' + BATAS.tinggi + ' cm' + (t ? '' : ' (belum diisi)')]];
+  $('syarat').innerHTML = lengkap ? s.map(x => '<span class="' + (x[0] ? 'ok' : 'x') + '">' + (x[0] ? '✓ ' : '✗ ') + esc(x[1]) + '</span>').join('') : '';
+  if (lengkap && !rekManual) $('rek').value = statusNilai(v, poin, t);
 }
 
 function gambarHasil(h) {
@@ -315,11 +369,12 @@ function gambarHasil(h) {
 }
 
 async function simpan() {
-  const kurang = ASPEK.filter(a => !skor[a.k]);
-  if (kurang.length) { toast('Nilai belum lengkap: ' + kurang.map(a => a.n).join(', ')); return; }
+  const kurang = ASPEK.map((a, i) => (skor[a.k] === 0 || skor[a.k] === 1) ? null : (i + 1)).filter(Boolean);
+  if (kurang.length) { toast('Parameter belum diisi: no. ' + kurang.join(', ')); return; }
+  const br = rokok === 'YA' ? [...document.querySelectorAll('#brands input:checked')].map(x => x.value) : [];
   const btn = $('simpan'); btn.disabled = true; btn.textContent = 'Menyimpan…';
   try {
-    const k = await call('simpanNilai', PIN, { id: cur.id, panitia: PANITIA, skor: skor, rek: $('rek').value, catatan: $('catatan').value });
+    const k = await call('simpanNilai', PIN, { id: cur.id, panitia: PANITIA, skor: skor, rokok: rokok, brand: br, rek: $('rek').value, catatan: $('catatan').value });
     tampil(k); toast('Penilaian ' + k.nama + ' tersimpan'); muatList();
   } catch (e) { cekErr(e); btn.disabled = false; btn.textContent = 'Simpan penilaian'; }
 }
@@ -336,7 +391,7 @@ function gambarRekap() {
   const opsi = ['Semua', 'LULUS', 'CADANGAN', 'TIDAK LOLOS', 'BELUM DINILAI'];
   $('filters').innerHTML = opsi.map(o => '<button type="button" aria-pressed="' + (o === filter) + '" data-f="' + o + '">' + esc(o === 'Semua' ? 'Semua' : o.charAt(0) + o.slice(1).toLowerCase()) + '</button>').join('');
   const rows = rekap.filter(r => filter === 'Semua' || r.status === filter);
-  $('rekapBody').innerHTML = rows.length ? rows.map((r, i) => '<tr><td data-l="#">' + (i + 1) + '</td><td data-l="ID">' + esc(r.id) + '</td><td data-l="Nama"><b>' + esc(r.nama) + '</b></td><td data-l="Posisi">' + esc([r.posisi, r.penempatan].filter(Boolean).join(' · ') || '–') + '</td>' +
+  $('rekapBody').innerHTML = rows.length ? rows.map((r, i) => '<tr><td data-l="#">' + (i + 1) + '</td><td data-l="ID">' + esc(r.id) + '</td><td data-l="Nama"><b>' + esc(r.nama) + '</b></td><td data-l="Tinggi">' + esc(r.tinggi ? r.tinggi + ' cm' : '–') + '</td>' +
     '<td data-l="Penilai">' + r.n + (r.panitia ? ' <small style="color:#666">(' + esc(r.panitia) + ')</small>' : '') + '</td><td data-l="Rata-rata" class="n">' + fmt(r.rata) + '</td><td data-l="Hasil"><span class="badge ' + cls(r.status) + '">' + esc(r.status) + '</span></td></tr>').join('')
     : '<tr><td colspan="7" style="color:#666">Tidak ada data.</td></tr>';
   const blok = s => { const x = rekap.filter(r => r.status === s); return s + ' (' + x.length + ')\n' + (x.length ? x.map((r, i) => (i + 1) + '. ' + r.nama + ' — ' + r.id).join('\n') : '-'); };
