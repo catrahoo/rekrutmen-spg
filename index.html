@@ -42,6 +42,17 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--acc);border-colo
 .fix{margin:0;display:grid;gap:8px;background:#111;color:#fff;border-radius:12px;padding:14px 16px}
 .fix div{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px}
 .fix dt{color:#bbb;font-size:14px}.fix dd{margin:0;font-weight:700;color:var(--acc)}
+.pilih{border:0;margin:16px 0 0;padding:0}
+.pilih legend{font-weight:500;font-size:15px;margin-bottom:8px;padding:0}
+.opsi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opsi label{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border:2px solid var(--line);border-radius:10px;font-weight:700;font-size:17px;cursor:pointer}
+.opsi input{width:20px;height:20px;accent-color:#111}
+.opsi label:has(input:checked){border-color:#111;background:var(--acc)}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.mode button{min-height:48px;border:2px solid #111;border-radius:10px;background:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer;padding:6px 10px}
+.mode button[aria-pressed=true]{background:#111;color:var(--acc)}
+.note{background:#fffbd6;border-left:4px solid var(--acc);padding:10px 12px;border-radius:6px;font-size:15px;margin:0 0 14px}
+.kurang{text-align:left;background:#fffbd6;border-radius:10px;padding:12px 14px;margin-top:16px;font-size:15px}
 </style>
 </head>
 <body>
@@ -50,11 +61,24 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--acc);border-colo
   <p>Isi biodata dan foto. Setelah selesai, tunjukkan <b>nomor pendaftaran</b> ke panitia.</p>
 </header>
 <main>
+<div class="mode" role="tablist">
+  <button type="button" id="mBaru" aria-pressed="true">Daftar baru</button>
+  <button type="button" id="mLengkap" aria-pressed="false">Sudah daftar? Lengkapi data</button>
+</div>
 <form id="f" novalidate>
+  <p class="note" id="noteBaru">Hanya <b>nama</b> yang wajib. Data lain dan foto boleh diisi menyusul.</p>
+  <div id="boxId" hidden>
+    <p class="note">Masukkan nomor pendaftaran dan nama seperti saat daftar, lalu isi data yang belum ada. Kolom yang dikosongkan tidak mengubah data lama.</p>
+    <label for="idDaftar">Nomor pendaftaran</label>
+    <input id="idDaftar" placeholder="SPG-001" autocapitalize="characters">
+  </div>
   <dl class="fix">
-    <div><dt>Posisi</dt><dd id="cfgPosisi">Memuat…</dd></div>
     <div><dt>Penempatan</dt><dd id="cfgPenempatan">Memuat…</dd></div>
   </dl>
+  <fieldset class="pilih">
+    <legend>Pilih brand SPG</legend>
+    <div class="opsi" id="brandOpsi"></div>
+  </fieldset>
   <h2>Biodata</h2>
   <label for="nama">Nama lengkap</label>
   <input id="nama" autocomplete="name" required>
@@ -75,19 +99,21 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--acc);border-colo
   <textarea id="pengalaman" rows="2"></textarea>
 
   <h2>Foto grid</h2>
-  <p class="hint">Pilih 1 foto grid (kolase beberapa pose dalam satu gambar) dari galeri HP.</p>
+  <p class="hint">Pilih 1 foto grid (kolase beberapa pose dalam satu gambar) dari galeri HP. Boleh menyusul.</p>
   <label class="btn" for="grid" id="gridBtn">Pilih foto grid dari galeri</label>
   <input class="file" id="grid" type="file" accept="image/*">
   <div class="thumbs" id="gridPrev"></div>
 
   <h2>Foto asli</h2>
-  <p class="hint">Wajib diambil langsung dengan kamera sekarang, bukan dari galeri.</p>
+  <p class="hint">Diambil langsung dengan kamera sekarang, bukan dari galeri. Boleh menyusul.</p>
   <label class="btn" for="cam" id="camBtn">Ambil foto dengan kamera</label>
   <input class="file" id="cam" type="file" accept="image/*" capture>
   <div class="asli" id="asliPrev"><img alt="Foto asli"></div>
 
+  <div id="boxSetuju">
   <h2>Pernyataan kesediaan</h2>
   <label class="check"><input type="checkbox" id="setuju"><span id="cfgSetuju">Memuat pernyataan…</span></label>
+  </div>
 
   <div class="msg" id="msg" role="alert"></div>
   <button class="btn main" id="kirim" type="submit">Kirim pendaftaran</button>
@@ -98,7 +124,9 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--acc);border-colo
   <p>Nomor pendaftaran Anda:</p>
   <div class="no" id="noDaftar"></div>
   <p id="namaDaftar" style="font-weight:700"></p>
-  <p class="hint">Tunjukkan layar ini ke panitia dan tunggu dipanggil untuk interview.</p>
+  <p class="hint" id="doneHint">Tunjukkan layar ini ke panitia dan tunggu dipanggil untuk interview.</p>
+  <div class="kurang" id="kurang" hidden></div>
+  <button class="btn" id="lagi" type="button" style="margin:18px auto 0" hidden>Lengkapi data sekarang</button>
 </div>
 </main>
 
@@ -114,14 +142,35 @@ async function api(action, ...args) {
   return j.data;
 }
 api('config').then(c => {
-  $('cfgPosisi').textContent = c.posisi;
+  $('brandOpsi').innerHTML = (c.brandSpg || []).map(b =>
+    '<label><input type="radio" name="brandSpg" value="' + b + '">SPG ' + b + '</label>').join('');
   $('cfgPenempatan').textContent = c.penempatan;
   $('cfgSetuju').textContent = c.persetujuan;
 }).catch(() => { $('cfgSetuju').textContent = 'Pernyataan belum termuat. Periksa internet lalu muat ulang halaman.'; });
 const MAX_UMUR_FOTO = 3 * 60 * 1000; // foto kamera harus < 3 menit
-let grid = [], asli = null, sibuk = false;
-$('kirim').disabled = true;
-$('setuju').addEventListener('change', e => { if (!sibuk) $('kirim').disabled = !e.target.checked; });
+let grid = [], asli = null, sibuk = false, mode = 'baru';
+const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+function aturTombol() { if (!sibuk) $('kirim').disabled = mode === 'baru' && !$('setuju').checked; }
+$('setuju').addEventListener('change', aturTombol);
+
+// Mode: daftar baru / lengkapi data menyusul
+function setMode(m) {
+  mode = m;
+  $('mBaru').setAttribute('aria-pressed', m === 'baru');
+  $('mLengkap').setAttribute('aria-pressed', m === 'lengkap');
+  $('boxId').hidden = m !== 'lengkap';
+  $('noteBaru').hidden = m !== 'baru';
+  $('boxSetuju').hidden = m !== 'baru';
+  $('kirim').textContent = m === 'baru' ? 'Kirim pendaftaran' : 'Simpan kelengkapan data';
+  if (m === 'lengkap') {
+    const s = ls.get('spg_daftar');
+    if (s && !$('idDaftar').value) { $('idDaftar').value = s.id; $('nama').value = s.nama; }
+  }
+  pesan(''); aturTombol();
+}
+$('mBaru').addEventListener('click', () => setMode('baru'));
+$('mLengkap').addEventListener('click', () => setMode('lengkap'));
+setMode(location.hash === '#lengkapi' ? 'lengkap' : 'baru');
 
 function resize(file, max) {
   return new Promise((res, rej) => {
@@ -183,33 +232,42 @@ $('f').addEventListener('submit', e => {
   e.preventDefault();
   if (sibuk) return;
   const v = id => $(id).value.trim();
+  const brandSpg = (document.querySelector('input[name=brandSpg]:checked') || {}).value || '';
+  if (mode === 'lengkap' && !v('idDaftar')) return pesan('Isi nomor pendaftaran (contoh SPG-001).');
   if (!v('nama')) return pesan('Nama lengkap wajib diisi.');
-  if (!v('tglLahir')) return pesan('Tanggal lahir wajib diisi.');
-  if (v('hp').replace(/\D/g, '').length < 9) return pesan('No HP/WA belum benar.');
-  if (!grid.length) return pesan('Pilih foto grid dari galeri.');
-  if (!asli) return pesan('Ambil foto asli dengan kamera dulu.');
-  if (!$('setuju').checked) return pesan('Centang pernyataan kesediaan dulu.');
+  const hpAngka = v('hp').replace(/\D/g, '');
+  if (hpAngka && hpAngka.length < 9) return pesan('No HP/WA belum benar. Kosongkan saja bila belum ada.');
+  if (mode === 'baru' && !$('setuju').checked) return pesan('Centang pernyataan kesediaan dulu.');
   pesan('');
   sibuk = true;
+  const label = $('kirim').textContent;
   const btn = $('kirim'); btn.disabled = true; btn.textContent = 'Mengirim… jangan tutup halaman';
   const data = {
     nama: v('nama'), tglLahir: v('tglLahir'), pendidikan: v('pendidikan'), tinggi: v('tinggi'), berat: v('berat'),
-    hp: v('hp'), alamat: v('alamat'), pengalaman: v('pengalaman'), setuju: true,
-    fotoGrid: grid.map(s => s.split(',')[1]), fotoAsli: asli.split(',')[1]
+    hp: v('hp'), alamat: v('alamat'), pengalaman: v('pengalaman'), brandSpg: brandSpg,
+    fotoGrid: grid.map(s => s.split(',')[1]), fotoAsli: asli ? asli.split(',')[1] : ''
   };
-  api('daftar', data)
+  if (mode === 'baru') data.setuju = true; else data.id = v('idDaftar');
+  api(mode === 'baru' ? 'daftar' : 'lengkapi', data)
     .then(r => {
-      $('f').style.display = 'none';
+      ls.set('spg_daftar', { id: r.id, nama: r.nama });
+      $('f').style.display = 'none'; document.querySelector('.mode').hidden = true;
+      $('done').querySelector('h1').textContent = mode === 'baru' ? 'Pendaftaran berhasil' : 'Data tersimpan';
       $('noDaftar').textContent = r.id;
       $('namaDaftar').textContent = r.nama;
+      const k = r.kurang || [];
+      $('kurang').hidden = !k.length; $('lagi').hidden = !k.length;
+      $('kurang').innerHTML = k.length ? '<b>Belum diisi:</b> ' + k.join(', ') +
+        '.<br>Boleh dilengkapi menyusul: buka lagi link/QR pendaftaran, pilih <b>“Sudah daftar? Lengkapi data”</b>, lalu isi nomor <b>' + r.id + '</b> dan nama Anda.' : '';
       $('done').style.display = 'block';
       window.scrollTo(0, 0);
     })
     .catch(err => {
-      sibuk = false; btn.disabled = false; btn.textContent = 'Kirim pendaftaran';
+      sibuk = false; btn.disabled = false; btn.textContent = label;
       pesan('Gagal mengirim: ' + (err && err.message ? err.message : err) + ' Coba lagi.');
     });
 });
+$('lagi').addEventListener('click', () => { location.hash = '#lengkapi'; location.reload(); });
 }
 </script>
 </body>

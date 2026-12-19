@@ -58,6 +58,7 @@ h3{font-size:17px;margin:22px 0 8px}
 .sc button{min-width:72px;height:44px;padding:0 12px;border-radius:99px;border:2px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
 .sc button[data-v="1"][aria-pressed=true]{background:var(--ok);color:#fff;border-color:var(--ok)}
 .sc button[data-v="0"][aria-pressed=true]{background:var(--no);color:#fff;border-color:var(--no)}
+.sc.cb button[aria-pressed=true]{background:#111;color:var(--acc);border-color:#111}
 .brands{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .brands label{display:flex;gap:6px;align-items:center;border:2px solid var(--line);border-radius:99px;padding:6px 12px;cursor:pointer;font-weight:500}
 .brands input{width:18px;height:18px;accent-color:#111}
@@ -137,7 +138,7 @@ textarea.pg{min-height:180px;font-size:14px;margin-top:8px}
     <p class="sub">Hasil akhir mengikuti suara terbanyak panitia. Jika suara seri: lulus bila rata-rata skor ≥ <span class="bL"></span>, poin ≥ <span class="bP"></span> dari 20, dan tinggi ≥ <span class="bT"></span> cm; cadangan bila skor ≥ <span class="bC"></span>.</p>
     <div class="counts" id="counts"></div>
     <div class="filters" id="filters"></div>
-    <table class="stack"><thead><tr><th>#</th><th>ID</th><th>Nama</th><th>Tinggi</th><th>Penilai</th><th>Skor rata-rata</th><th>Hasil</th></tr></thead><tbody id="rekapBody"></tbody></table>
+    <table class="stack"><thead><tr><th>#</th><th>ID</th><th>Nama</th><th>Brand</th><th>Tinggi</th><th>Penilai</th><th>Skor rata-rata</th><th>Hasil</th></tr></thead><tbody id="rekapBody"></tbody></table>
     <h3>Teks pengumuman internal</h3>
     <textarea class="pg" id="pengumuman" readonly></textarea>
     <button class="btn" id="salin" style="margin-top:8px">Salin teks</button>
@@ -160,7 +161,7 @@ textarea.pg{min-height:180px;font-size:14px;margin-top:8px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 {
-let ASPEK = [], BRAND = [], BATAS = { lulus: 75, cadangan: 60, poin: 15, tinggi: 160 }, cfgP = null;
+let ASPEK = [], BRAND = [], BRAND_SPG = ['WKSK', 'DM'], BATAS = { lulus: 75, cadangan: 60, poin: 15, tinggi: 160 }, cfgP = null;
 const URL_DAFTAR = new URL('./', location.href).href;
 const API_URL = 'https://script.google.com/macros/s/AKfycbxXnYrpJifqUxfpnlo5G34OSKA-TybbiHOZcVuRNAtXy00R-PvH4zoi464rFvy7oUC5jg/exec';
 async function api(action, ...args) {
@@ -182,11 +183,11 @@ const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 const DAFTAR_PANITIA = ['Fuad', 'Wahyu', 'Elita', 'Nurman', 'Tesa', 'Wisnu'];
 let PIN = ss.get('spg_pin') || '', PANITIA = ls.get('spg_panitia') || '';
 if (DAFTAR_PANITIA.indexOf(PANITIA) < 0) PANITIA = '';
-let list = [], cur = null, skor = {}, otomatis = {}, rokok = 'TIDAK', brand = [], rekManual = false, rekap = [], filter = 'Semua', toastT = null;
+let list = [], cur = null, skor = {}, otomatis = {}, rokok = 'TIDAK', brand = [], cocok = '', rekManual = false, rekap = [], filter = 'Semua', toastT = null;
 
 function muatConfig() {
   if (!cfgP) cfgP = api('config').then(c => {
-    ASPEK = c.aspek; BATAS = c.batas; BRAND = c.brand || [];
+    ASPEK = c.aspek; BATAS = c.batas; BRAND = c.brand || []; if (c.brandSpg) BRAND_SPG = c.brandSpg;
     document.querySelectorAll('.bL').forEach(e => e.textContent = fmt(BATAS.lulus));
     document.querySelectorAll('.bC').forEach(e => e.textContent = fmt(BATAS.cadangan));
     document.querySelectorAll('.bP').forEach(e => e.textContent = BATAS.poin);
@@ -254,7 +255,7 @@ async function muatList() {
     sel.innerHTML = '<option value="">' + (list.length ? '— Pilih kandidat (' + list.length + ') —' : 'Belum ada pendaftar') + '</option>' +
       list.map(k => {
         const sudah = k.panitia.some(p => String(p).toLowerCase() === PANITIA.toLowerCase());
-        const info = k.n ? ' · ' + k.n + ' penilai · ' + fmt(k.rata) : ' · belum dinilai';
+        const info = (k.brandAkhir ? ' · ' + k.brandAkhir : '') + (k.n ? ' · ' + k.n + ' penilai · ' + fmt(k.rata) : ' · belum dinilai');
         return '<option value="' + esc(k.id) + '">' + (sudah ? '✓ ' : '') + esc(k.id + ' — ' + k.nama + info) + '</option>';
       }).join('');
     if (keep && list.some(k => k.id === keep)) sel.value = keep;
@@ -285,9 +286,10 @@ function tampil(k) {
   rokok = saya && saya.rokok === 'YA' ? 'YA' : 'TIDAK';
   brand = saya && saya.brand ? String(saya.brand).split(',').filter(Boolean) : [];
   rekManual = !!saya;
+  cocok = (saya && saya.cocok) || k.brandPilih || BRAND_SPG[0];
   const bio = [['Usia', k.usia ? k.usia + ' th (' + k.tglLahir + ')' : k.tglLahir], ['Tinggi / berat', (k.tinggi || '–') + ' cm / ' + (k.berat || '–') + ' kg'],
     ['Pendidikan', k.pendidikan], ['No HP/WA', k.hp], ['Domisili', k.alamat], ['Pengalaman', k.pengalaman || 'Belum ada'],
-    ['Posisi', k.posisi], ['Penempatan', k.penempatan], ['Daftar', k.waktu]];
+    ['Brand dipilih', k.brandPilih ? 'SPG ' + k.brandPilih : k.posisi], ['Penempatan', k.penempatan], ['Daftar', k.waktu]];
   const lain = k.nilai.filter(n => n !== saya);
   let grupLalu = '';
   const baris = ASPEK.map((a, i) => {
@@ -315,10 +317,14 @@ function tampil(k) {
       '<div id="hasilBox"></div>' +
       (lain.length ? '<h3>Penilaian panitia lain</h3><div class="others">' + lain.map(n =>
         '<div class="oth"><b>' + esc(n.panitia) + '</b><span>' + fmt(n.akhir) + ' · ' + esc(n.poin) + ' poin</span><span class="badge ' + cls(n.rek) + '">' + esc(n.rek) + '</span>' +
+        (n.cocok ? '<span>Cocok: <b>' + esc(n.cocok) + '</b></span>' : '') +
         (n.rokok === 'YA' ? '<span>Rokok: ' + esc(n.brand || 'ya') + '</span>' : '') +
         (n.catatan ? '<span style="flex-basis:100%;color:#555">' + esc(n.catatan) + '</span>' : '') + '</div>').join('') + '</div>' : '') +
       '<h3>Form screening Anda</h3><p class="sub" style="margin-top:-4px">Ya = memenuhi kriteria (dapat bobot penuh), Tidak = 0.</p>' +
       baris +
+      '<div class="grp"><span>COCOK MASUK BRAND</span></div>' +
+      '<div class="asp"><div><b>Penempatan brand</b><small>SPG memilih ' + esc(k.brandPilih || '–') + '. Ubah bila lebih cocok di brand lain.</small></div><div class="sc cb" id="cocok">' +
+        BRAND_SPG.map(b => '<button type="button" data-b="' + esc(b) + '" aria-pressed="' + (cocok === b) + '">' + esc(b) + '</button>').join('') + '</div></div>' +
       '<div class="grp"><span>PENGALAMAN DI BIDANG ROKOK</span></div>' +
       '<div class="asp"><div><b>Pernah jadi SPG/FP rokok?</b></div><div class="sc" id="rokok">' +
         [['YA', 'Ya', 1], ['TIDAK', 'Tidak', 0]].map(o => '<button type="button" data-v="' + o[2] + '" data-r="' + o[0] + '" aria-pressed="' + (rokok === o[0]) + '">' + o[1] + '</button>').join('') + '</div></div>' +
@@ -339,6 +345,11 @@ function tampil(k) {
     g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     hitung();
   }));
+  $('cocok').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    cocok = b.dataset.b;
+    $('cocok').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
   $('rokok').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     rokok = b.dataset.r;
@@ -365,7 +376,8 @@ function gambarHasil(h) {
   const box = $('hasilBox'); if (!box) return;
   box.innerHTML = h ? '<div class="hasil"><div><small>Rata-rata ' + h.n + ' panitia</small><div class="big">' + fmt(h.rata) + '</div></div>' +
     '<div><small>Hasil sementara</small><span class="badge ' + cls(h.status) + '" style="font-size:16px">' + esc(h.status) + '</span></div>' +
-    '<div><small>Suara</small>' + STATUS.map(s => esc(s) + ' ' + h.suara[s]).join(' · ') + '</div></div>' : '';
+    '<div><small>Suara</small>' + STATUS.map(s => esc(s) + ' ' + h.suara[s]).join(' · ') + '</div>' +
+    (cur && cur.brandAkhir ? '<div><small>Brand penempatan</small><b style="color:var(--acc);font-size:20px">' + esc(cur.brandAkhir) + '</b></div>' : '') + '</div>' : '';
 }
 
 async function simpan() {
@@ -374,14 +386,14 @@ async function simpan() {
   const br = rokok === 'YA' ? [...document.querySelectorAll('#brands input:checked')].map(x => x.value) : [];
   const btn = $('simpan'); btn.disabled = true; btn.textContent = 'Menyimpan…';
   try {
-    const k = await call('simpanNilai', PIN, { id: cur.id, panitia: PANITIA, skor: skor, rokok: rokok, brand: br, rek: $('rek').value, catatan: $('catatan').value });
+    const k = await call('simpanNilai', PIN, { id: cur.id, panitia: PANITIA, skor: skor, rokok: rokok, brand: br, rek: $('rek').value, cocok: cocok, catatan: $('catatan').value });
     tampil(k); toast('Penilaian ' + k.nama + ' tersimpan'); muatList();
   } catch (e) { cekErr(e); btn.disabled = false; btn.textContent = 'Simpan penilaian'; }
 }
 
 /* ---------- rekap ---------- */
 async function muatRekap() {
-  $('rekapBody').innerHTML = '<tr><td colspan="7">Memuat…</td></tr>';
+  $('rekapBody').innerHTML = '<tr><td colspan="8">Memuat…</td></tr>';
   try { rekap = await call('getRekap', PIN); gambarRekap(); } catch (e) { cekErr(e); }
 }
 function gambarRekap() {
@@ -391,10 +403,10 @@ function gambarRekap() {
   const opsi = ['Semua', 'LULUS', 'CADANGAN', 'TIDAK LOLOS', 'BELUM DINILAI'];
   $('filters').innerHTML = opsi.map(o => '<button type="button" aria-pressed="' + (o === filter) + '" data-f="' + o + '">' + esc(o === 'Semua' ? 'Semua' : o.charAt(0) + o.slice(1).toLowerCase()) + '</button>').join('');
   const rows = rekap.filter(r => filter === 'Semua' || r.status === filter);
-  $('rekapBody').innerHTML = rows.length ? rows.map((r, i) => '<tr><td data-l="#">' + (i + 1) + '</td><td data-l="ID">' + esc(r.id) + '</td><td data-l="Nama"><b>' + esc(r.nama) + '</b></td><td data-l="Tinggi">' + esc(r.tinggi ? r.tinggi + ' cm' : '–') + '</td>' +
+  $('rekapBody').innerHTML = rows.length ? rows.map((r, i) => '<tr><td data-l="#">' + (i + 1) + '</td><td data-l="ID">' + esc(r.id) + '</td><td data-l="Nama"><b>' + esc(r.nama) + '</b></td><td data-l="Brand"><b>' + esc(r.brandAkhir || '–') + '</b>' + (r.brandPilih && r.brandAkhir && r.brandPilih !== r.brandAkhir ? ' <small style="color:#666">(pilih ' + esc(r.brandPilih) + ')</small>' : '') + '</td><td data-l="Tinggi">' + esc(r.tinggi ? r.tinggi + ' cm' : '–') + '</td>' +
     '<td data-l="Penilai">' + r.n + (r.panitia ? ' <small style="color:#666">(' + esc(r.panitia) + ')</small>' : '') + '</td><td data-l="Rata-rata" class="n">' + fmt(r.rata) + '</td><td data-l="Hasil"><span class="badge ' + cls(r.status) + '">' + esc(r.status) + '</span></td></tr>').join('')
-    : '<tr><td colspan="7" style="color:#666">Tidak ada data.</td></tr>';
-  const blok = s => { const x = rekap.filter(r => r.status === s); return s + ' (' + x.length + ')\n' + (x.length ? x.map((r, i) => (i + 1) + '. ' + r.nama + ' — ' + r.id).join('\n') : '-'); };
+    : '<tr><td colspan="8" style="color:#666">Tidak ada data.</td></tr>';
+  const blok = s => { const x = rekap.filter(r => r.status === s); return s + ' (' + x.length + ')\n' + (x.length ? x.map((r, i) => (i + 1) + '. ' + r.nama + ' — ' + r.id + (r.brandAkhir ? ' — ' + r.brandAkhir : '')).join('\n') : '-'); };
   $('pengumuman').value = 'HASIL INTERVIEW SPG (INTERNAL)\n' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + '\n\n' +
     STATUS.map(blok).join('\n\n') + (jml('BELUM DINILAI') ? '\n\nBelum dinilai: ' + jml('BELUM DINILAI') + ' orang' : '');
 }
