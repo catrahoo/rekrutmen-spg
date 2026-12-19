@@ -44,7 +44,9 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--acc);border-colo
 .fix dt{color:#bbb;font-size:14px}.fix dd{margin:0;font-weight:700;color:var(--acc)}
 .pilih{border:0;margin:16px 0 0;padding:0}
 .pilih legend{font-weight:500;font-size:15px;margin-bottom:8px;padding:0}
-.opsi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opsi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opsi small{font-weight:500;font-size:12px;display:block}
+.opsi label{flex-wrap:wrap;text-align:center;padding:6px}
 .opsi label{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border:2px solid var(--line);border-radius:10px;font-weight:700;font-size:17px;cursor:pointer}
 .opsi input{width:20px;height:20px;accent-color:#111}
 .opsi label:has(input:checked){border-color:#111;background:var(--acc)}
@@ -76,7 +78,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--acc);border-colo
     <div><dt>Penempatan</dt><dd id="cfgPenempatan">Memuat…</dd></div>
   </dl>
   <fieldset class="pilih">
-    <legend>Pilih brand SPG</legend>
+    <legend>Pilih posisi</legend>
     <div class="opsi" id="brandOpsi"></div>
   </fieldset>
   <h2>Biodata</h2>
@@ -143,7 +145,7 @@ async function api(action, ...args) {
 }
 api('config').then(c => {
   $('brandOpsi').innerHTML = (c.brandSpg || []).map(b =>
-    '<label><input type="radio" name="brandSpg" value="' + b + '">SPG ' + b + '</label>').join('');
+    '<label><input type="radio" name="brandSpg" value="' + b + '">' + (b === 'TL' ? 'TL <small>(Team Leader)</small>' : 'SPG ' + b) + '</label>').join('');
   $('cfgPenempatan').textContent = c.penempatan;
   $('cfgSetuju').textContent = c.persetujuan;
 }).catch(() => { $('cfgSetuju').textContent = 'Pernyataan belum termuat. Periksa internet lalu muat ulang halaman.'; });

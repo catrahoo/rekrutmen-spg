@@ -289,7 +289,7 @@ function tampil(k) {
   cocok = (saya && saya.cocok) || k.brandPilih || BRAND_SPG[0];
   const bio = [['Usia', k.usia ? k.usia + ' th (' + k.tglLahir + ')' : k.tglLahir], ['Tinggi / berat', (k.tinggi || '–') + ' cm / ' + (k.berat || '–') + ' kg'],
     ['Pendidikan', k.pendidikan], ['No HP/WA', k.hp], ['Domisili', k.alamat], ['Pengalaman', k.pengalaman || 'Belum ada'],
-    ['Brand dipilih', k.brandPilih ? 'SPG ' + k.brandPilih : k.posisi], ['Penempatan', k.penempatan], ['Daftar', k.waktu]];
+    ['Posisi dipilih', k.posisi], ['Penempatan', k.penempatan], ['Daftar', k.waktu]];
   const lain = k.nilai.filter(n => n !== saya);
   let grupLalu = '';
   const baris = ASPEK.map((a, i) => {
@@ -322,8 +322,8 @@ function tampil(k) {
         (n.catatan ? '<span style="flex-basis:100%;color:#555">' + esc(n.catatan) + '</span>' : '') + '</div>').join('') + '</div>' : '') +
       '<h3>Form screening Anda</h3><p class="sub" style="margin-top:-4px">Ya = memenuhi kriteria (dapat bobot penuh), Tidak = 0.</p>' +
       baris +
-      '<div class="grp"><span>COCOK MASUK BRAND</span></div>' +
-      '<div class="asp"><div><b>Penempatan brand</b><small>SPG memilih ' + esc(k.brandPilih || '–') + '. Ubah bila lebih cocok di brand lain.</small></div><div class="sc cb" id="cocok">' +
+      '<div class="grp"><span>COCOK MASUK (BRAND / TL)</span></div>' +
+      '<div class="asp"><div><b>Penempatan</b><small>Kandidat memilih ' + esc(k.brandPilih || '–') + '. Ubah bila lebih cocok di brand lain atau sebagai TL (Team Leader).</small></div><div class="sc cb" id="cocok">' +
         BRAND_SPG.map(b => '<button type="button" data-b="' + esc(b) + '" aria-pressed="' + (cocok === b) + '">' + esc(b) + '</button>').join('') + '</div></div>' +
       '<div class="grp"><span>PENGALAMAN DI BIDANG ROKOK</span></div>' +
       '<div class="asp"><div><b>Pernah jadi SPG/FP rokok?</b></div><div class="sc" id="rokok">' +
